@@ -45,7 +45,7 @@
   }
   #chat.left { align-items: flex-start; }
 
-  /* Общий фон виджета (включается, если в ссылке есть bg=RRGGBBAA) */
+  /* Общий фон виджета (включается, если в ссылке есть bg=RRGGBBAA с ненулевой альфой) */
   #chat.with-bg {
     background: var(--widget-bg);
     border-radius: 0;
@@ -162,6 +162,7 @@
   const CFG = {
     channel: (P.get("channel") || "").trim().toLowerCase().replace(/^#/, ""),
     anim: ["rise", "fade", "slide", "pop", "none"].includes(P.get("anim")) ? P.get("anim") : "rise",
+    move: P.get("move") !== "0",
     life: num("life", 0, 0, 3600),
     max: Math.round(num("max", 10, 1, 50)),
     size: num("size", 18, 10, 48),
@@ -188,7 +189,7 @@
 
   const list = document.getElementById("chat");
   if (CFG.align === "left") list.classList.add("left");
-  if (CFG.bg) {
+  if (CFG.bg && CFG.bg.a > 0) {
     const { r, g, b, a } = CFG.bg;
     root.setProperty("--widget-bg", `rgba(${r},${g},${b},${a})`);
     list.classList.add("with-bg");
@@ -214,6 +215,7 @@
   };
 
   function flip(mutate) {
+    if (!CFG.move) { mutate(); return; }
     const before = new Map();
     for (const el of list.children) before.set(el, el.getBoundingClientRect().top);
     mutate();
