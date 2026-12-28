@@ -16,6 +16,7 @@
     --pad: 16px;
     --radius: 16px;
     --emote: 1.75em;
+    --shadow-strength: .5;
   }
   html, body {
     margin: 0;
@@ -64,6 +65,7 @@
     flex: none;
     will-change: transform;
     margin-top: calc(var(--gap) - .36em);
+    filter: drop-shadow(0 2px calc(4px + var(--shadow-strength) * 10px) rgba(0,0,0, calc(.3 + var(--shadow-strength) * .5)));
   }
   .msg:first-child { margin-top: 0; }
 
@@ -88,7 +90,8 @@
       0 10px 28px rgba(0,0,0, calc(var(--glass) * .35));
     -webkit-backdrop-filter: blur(14px) saturate(140%);
             backdrop-filter: blur(14px) saturate(140%);
-    text-shadow: 0 1px 2px rgba(0,0,0,.55);
+    text-shadow:
+      0 1px calc(2px + var(--shadow-strength) * 6px) rgba(0,0,0, calc(.35 + var(--shadow-strength) * .55));
     will-change: transform, opacity;
   }
 
@@ -131,6 +134,10 @@
 
   .hint .card { font-weight: 600; opacity: .9; }
   .hint code { font-family: ui-monospace, "JetBrains Mono", monospace; font-size: .85em; }
+
+  /* Тень выключена */
+  #chat.no-shadow .msg { filter: none; }
+  #chat.no-shadow .card { text-shadow: none; }
 </style>
 </head>
 <body>
@@ -170,6 +177,7 @@
     gap: num("gap", 8, 0, 40),
     emote: num("emote", 1.75, 1.2, 3),
     pad: num("pad", 16, 0, 40),
+    shadow: num("shadow", 0.5, 0, 1),
     glass: num("glass", 55, 0, 100) / 100,
     bg: parseBg(P.get("bg")),
     badges: P.get("badges") !== "0",
@@ -185,10 +193,12 @@
   root.setProperty("--gap", CFG.gap + "px");
   root.setProperty("--emote", CFG.emote + "em");
   root.setProperty("--pad", CFG.pad + "px");
+  root.setProperty("--shadow-strength", CFG.shadow);
   root.setProperty("--glass", CFG.glass);
 
   const list = document.getElementById("chat");
   if (CFG.align === "left") list.classList.add("left");
+  if (CFG.shadow <= 0) list.classList.add("no-shadow");
   if (CFG.bg && CFG.bg.a > 0) {
     const { r, g, b, a } = CFG.bg;
     root.setProperty("--widget-bg", `rgba(${r},${g},${b},${a})`);
