@@ -187,6 +187,8 @@
       </select>
     </label>
 
+    <label class="toggle"><span data-t="move"></span><input type="checkbox" id="move"></label>
+
     <div class="f" style="display:flex;flex-direction:column;gap:10px">
       <label class="toggle"><span data-t="expire"></span><input type="checkbox" id="expire"></label>
       <label class="f">
@@ -276,7 +278,7 @@
   "use strict";
   const DEFAULT_BOTS = "nightbot, streamelements, streamlabs, moobot, fossabot, wizebot, sery_bot, soundalerts, kofistreambot, botrixoficial, streamholics, pokemoncommunitygame, own3d";
   const DEFAULTS = {
-    channel: "", anim: "rise", expire: false, life: 30, max: 10,
+    channel: "", anim: "rise", move: true, expire: false, life: 30, max: 10,
     size: 18, width: 400, transp: 45, align: "right", badges: true, bots: DEFAULT_BOTS,
     gap: 8, emote: 1.75, pad: 16, bgColor: "#26221f", bgAlpha: 55
   };
@@ -292,6 +294,7 @@
       anim_slide: "Выезд сбоку",
       anim_pop: "Пружинка",
       anim_none: "Без анимации",
+      move: "Анимация сдвига сообщений",
       expire: "Сообщения исчезают",
       life: "Время жизни",
       never: "∞",
@@ -325,6 +328,7 @@
       anim_slide: "Slide in from the side",
       anim_pop: "Spring pop",
       anim_none: "No animation",
+      move: "Message shift animation",
       expire: "Messages disappear",
       life: "Lifetime",
       never: "∞",
@@ -372,6 +376,7 @@
   function fillForm() {
     $("channel").value = S.channel;
     $("anim").value = S.anim;
+    $("move").checked = S.move;
     $("expire").checked = S.expire;
     $("life").value = S.life;
     $("max").value = S.max;
@@ -390,6 +395,7 @@
   function readForm() {
     S.channel = $("channel").value.trim().replace(/^.*twitch\.tv\//i, "").replace(/^#/, "").split(/[/?#\s]/)[0].toLowerCase();
     S.anim = $("anim").value;
+    S.move = $("move").checked;
     S.expire = $("expire").checked;
     S.life = +$("life").value;
     S.max = +$("max").value;
@@ -409,6 +415,7 @@
     const p = new URLSearchParams();
     if (S.channel) p.set("channel", S.channel);
     p.set("anim", S.anim);
+    if (!S.move) p.set("move", "0");
     p.set("life", S.expire ? S.life : 0);
     p.set("max", S.max);
     p.set("size", S.size);
@@ -417,9 +424,11 @@
     p.set("emote", S.emote);
     p.set("pad", S.pad);
     p.set("glass", 100 - S.transp);
-    const hex = S.bgColor.replace("#", "");
-    const a = Math.max(0, Math.min(255, Math.round(S.bgAlpha * 2.55))).toString(16).padStart(2, "0");
-    p.set("bg", hex + a);
+    if (S.bgAlpha > 0) {
+      const hex = S.bgColor.replace("#", "");
+      const a = Math.max(0, Math.min(255, Math.round(S.bgAlpha * 2.55))).toString(16).padStart(2, "0");
+      p.set("bg", hex + a);
+    }
     p.set("align", S.align);
     if (!S.badges) p.set("badges", "0");
     const bots = S.bots.split(",").map(s => s.trim().toLowerCase()).filter(Boolean).join(",");
