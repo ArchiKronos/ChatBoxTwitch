@@ -229,6 +229,12 @@
       <input type="range" id="pad" min="0" max="40" step="1">
     </label>
 
+    <label class="toggle"><span data-t="shadow"></span><input type="checkbox" id="shadow"></label>
+    <label class="f">
+      <span class="lbl"><span data-t="shadowStrength"></span><span class="val" id="shadowStrengthV"></span></span>
+      <input type="range" id="shadowStrength" min="0" max="100" step="1">
+    </label>
+
     <label class="f">
       <span class="lbl"><span data-t="transp"></span><span class="val" id="transpV"></span></span>
       <input type="range" id="transp" min="0" max="100" step="1">
@@ -280,7 +286,8 @@
   const DEFAULTS = {
     channel: "", anim: "rise", move: true, expire: false, life: 30, max: 10,
     size: 18, width: 400, transp: 45, align: "right", badges: true, bots: DEFAULT_BOTS,
-    gap: 8, emote: 1.75, pad: 16, bgColor: "#26221f", bgAlpha: 55
+    gap: 8, emote: 1.75, pad: 16, shadow: true, shadowStrength: 50,
+    bgColor: "#26221f", bgAlpha: 55
   };
 
   const I18N = {
@@ -305,6 +312,8 @@
       gap: "Отступ между сообщениями",
       emote: "Размер смайликов",
       pad: "Отступы по краям виджета",
+      shadow: "Тень под сообщениями",
+      shadowStrength: "Интенсивность тени",
       transp: "Прозрачность фона карточек",
       bg: "Фон виджета",
       align: "Прижать к краю",
@@ -339,6 +348,8 @@
       gap: "Gap between messages",
       emote: "Emote size",
       pad: "Widget padding",
+      shadow: "Message shadow",
+      shadowStrength: "Shadow strength",
       transp: "Card background transparency",
       bg: "Widget background",
       align: "Stick to side",
@@ -385,6 +396,8 @@
     $("gap").value = S.gap;
     $("emote").value = S.emote;
     $("pad").value = S.pad;
+    $("shadow").checked = S.shadow;
+    $("shadowStrength").value = S.shadowStrength;
     $("transp").value = S.transp;
     $("bgColor").value = S.bgColor;
     $("bgAlpha").value = S.bgAlpha;
@@ -404,6 +417,8 @@
     S.gap = +$("gap").value;
     S.emote = +$("emote").value;
     S.pad = +$("pad").value;
+    S.shadow = $("shadow").checked;
+    S.shadowStrength = +$("shadowStrength").value;
     S.transp = +$("transp").value;
     S.bgColor = $("bgColor").value;
     S.bgAlpha = +$("bgAlpha").value;
@@ -423,6 +438,7 @@
     p.set("gap", S.gap);
     p.set("emote", S.emote);
     p.set("pad", S.pad);
+    p.set("shadow", S.shadow ? (S.shadowStrength / 100) : 0);
     p.set("glass", 100 - S.transp);
     if (S.bgAlpha > 0) {
       const hex = S.bgColor.replace("#", "");
@@ -449,6 +465,8 @@
     $("gapV").textContent = S.gap + "px";
     $("emoteV").textContent = S.emote.toFixed(2) + "em";
     $("padV").textContent = S.pad + "px";
+    $("shadowStrengthV").textContent = S.shadow ? S.shadowStrength + "%" : "—";
+    $("shadowStrength").disabled = !S.shadow;
     $("transpV").textContent = S.transp + "%";
     $("bgAlphaV").textContent = S.bgAlpha + "%";
     document.querySelectorAll("#align button").forEach(b => b.classList.toggle("on", b.dataset.v === S.align));
