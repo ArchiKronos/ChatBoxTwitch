@@ -103,15 +103,6 @@
     margin-right: .28em;
     border-radius: 3px;
   }
-  .badge-fb {
-    display: inline-block;
-    height: 1.05em; width: 1.05em;
-    vertical-align: -.16em;
-    margin-right: .28em;
-    border-radius: 3px;
-  }
-  .badge-fb.moderator { background: #00ad03; }
-  .badge-fb.vip { background: #e005b9; }
 
   .name { font-weight: 800; letter-spacing: .005em; }
   .sep { opacity: .55; margin-right: .3em; }
@@ -314,6 +305,50 @@
     rebuildEmotes();
   }
 
+  /* ---------- Значки пользователей ---------- */
+  const badgesGlobal = new Map(); // "set_id/version" -> url
+  const badgesChannel = new Map();
+  let badgeFetchId = 0;
+
+  function fillBadgeMap(target, data) {
+    target.clear();
+    if (!data) return;
+    const list = Array.isArray(data) ? data : (data.badges || []);
+    for (const b of list) {
+      const setId = b.set_id || b.id || b.name;
+      if (!setId) continue;
+      const versions = b.versions || b.versions_list || [];
+      if (Array.isArray(versions)) {
+        for (const v of versions) {
+          const ver = v.id || v.version;
+          const url = v.image_url_2x || v.image_url_1x || v.url || (v.image && (v.image["2x"] || v.image["1x"])) || "";
+          if (ver && url) target.set(`${setId}/${ver}`, url);
+        }
+      }
+    }
+  }
+
+  async function loadGlobalBadges() {
+    try {
+      const data = await getJSON("https://api.ivr.fi/v2/twitch/badges/global");
+      fillBadgeMap(badgesGlobal, data);
+    } catch {}
+  }
+
+  async function loadChannelBadges(login) {
+    if (!login) return;
+    const myId = ++badgeFetchId;
+    try {
+      const data = await getJSON(`https://api.ivr.fi/v2/twitch/badges/channel?login=${encodeURIComponent(login)}`);
+      if (myId !== badgeFetchId) return;
+      fillBadgeMap(badgesChannel, data);
+    } catch {}
+  }
+
+  function badgeUrl(setId, version) {
+    return badgesChannel.get(`${setId}/${version}`) || badgesGlobal.get(`${setId}/${version}`) || "";
+  }
+
   /* ---------- Отрисовка сообщения ---------- */
   const TWITCH_DEFAULT_COLORS = ["#FF0000", "#0000FF", "#008000", "#B22222", "#FF7F50", "#9ACD32", "#FF4500",
     "#2E8B57", "#DAA520", "#D2691E", "#5F9EA0", "#1E90FF", "#FF69B4", "#8A2BE2", "#00FF7F"];
@@ -337,11 +372,6 @@
     for (const c of login) h = (h * 31 + c.charCodeAt(0)) | 0;
     return readable(TWITCH_DEFAULT_COLORS[Math.abs(h) % TWITCH_DEFAULT_COLORS.length]);
   }
-
-  const BADGE_URL = {
-    moderator: "https://static-cdn.jtvnw.net/badges/v1/3267646d-33f0-4b17-b3df-f923a41db1d0/2",
-    vip: "https://static-cdn.jtvnw.net/badges/v1/b817aba4-fad8-49e2-b88a-7cc744dfa6ec/2"
-  };
 
   function emoteNode(url, code) {
     const wrap = document.createElement("span");
@@ -429,19 +459,18 @@
     if (CFG.badges && badges.length) {
       const b = document.createElement("span");
       b.className = "badges";
-      for (const kind of badges) {
+      for (const { setId, version } of badges) {
+        const url = badgeUrl(setId, version);
+        if (!url) continue;
         const img = document.createElement("img");
         img.className = "badge";
-        img.src = BADGE_URL[kind];
-        img.alt = kind;
-        img.onerror = () => {
-          const fb = document.createElement("span");
-          fb.className = "badge-fb " + kind;
-          img.replaceWith(fb);
-        };
+        img.src = url;
+        img.alt = setId;
+        img.decoding = "async";
+        img.onerror = () => img.remove();
         b.appendChild(img);
       }
-      card.appendChild(b);
+      if (b.children.length) card.appendChild(b);
     }
 
     const name = document.createElement("span");
@@ -503,8 +532,10 @@
     let action = false;
     const am = text.match(/^\u0001ACTION (.*)\u0001$/);
     if (am) { text = am[1]; action = true; }
-    const badges = (m.tags.badges || "").split(",").map(b => b.split("/")[0])
-      .filter(b => b === "moderator" || b === "vip");
+    const badges = (m.tags.badges || "").split(",").map(b => {
+      const [setId, version] = b.split("/");
+      return setId && version ? { setId, version } : null;
+    }).filter(Boolean);
     addEl(buildMessage({
       id: m.tags.id,
       userId: m.tags["user-id"],
@@ -527,6 +558,7 @@
         if (m.tags["room-id"] && m.tags["room-id"] !== roomId) {
           roomId = m.tags["room-id"];
           loadChannelEmotes(roomId);
+          loadChannelBadges(CFG.channel);
         }
         break;
       case "PRIVMSG": onPrivmsg(m); break;
@@ -584,7 +616,8 @@
       }
       addEl(buildMessage({
         id: "demo" + n, userId: "demo" + display, login: display.toLowerCase(),
-        display, color, badges, text, emotesTag, action: false
+        display, color, badges: badges.map(setId => ({ setId, version: "1" })),
+        text, emotesTag, action: false
       }));
       n++;
       setTimeout(tick, 900 + Math.random() * 1500);
@@ -601,7 +634,13 @@
 
   /* ---------- Старт ---------- */
   loadGlobalEmotes();
-  setInterval(() => { loadGlobalEmotes(); if (roomId) loadChannelEmotes(roomId); }, 10 * 60 * 1000);
+  loadGlobalBadges();
+  setInterval(() => {
+    loadGlobalEmotes();
+    loadGlobalBadges();
+    if (roomId) loadChannelEmotes(roomId);
+    if (CFG.channel) loadChannelBadges(CFG.channel);
+  }, 10 * 60 * 1000);
 
   if (CFG.channel) connect();
   if (CFG.demo) startDemo();
