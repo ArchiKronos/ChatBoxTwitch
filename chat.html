@@ -123,9 +123,6 @@
     width: auto;
   }
 
-  .hint .card { font-weight: 600; opacity: .9; }
-  .hint code { font-family: ui-monospace, "JetBrains Mono", monospace; font-size: .85em; }
-
   /* Тень выключена */
   #chat.no-shadow .msg { filter: none; }
   #chat.no-shadow .card { text-shadow: none; }
@@ -306,7 +303,7 @@
   }
 
   /* ---------- Значки пользователей ---------- */
-  const badgesGlobal = new Map(); // "set_id/version" -> url
+  const badgesGlobal = new Map();
   const badgesChannel = new Map();
   let badgeFetchId = 0;
 
@@ -625,13 +622,6 @@
     tick();
   }
 
-  function showHint() {
-    const el = document.createElement("div");
-    el.className = "msg hint";
-    el.innerHTML = '<div class="card">Укажите канал в ссылке: <code>?channel=имя_канала</code></div>';
-    list.appendChild(el);
-  }
-
   /* ---------- Старт ---------- */
   loadGlobalEmotes();
   loadGlobalBadges();
@@ -644,7 +634,6 @@
 
   if (CFG.channel) connect();
   if (CFG.demo) startDemo();
-  if (!CFG.channel && !CFG.demo) showHint();
 })();
 </script>
 </body>
